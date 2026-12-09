@@ -23,36 +23,21 @@ A pre-built binary of the latest version of Speak Calendar for x86 Linux compute
 chmod +x speakcalendar
 ./speakcalendar
 ```
-## Audio (Pipewire)
 
-Audio output is routed through PipeWire. Debian 13 uses PipeWire by default on desktop environments. If PipeWire is running, it takes exclusive control of the hardware, blocking direct aplay commands unless routed through it. Ensure the PipeWire ALSA plugin is installed using the command below.
+## Audio Output
 
-```
-sudo apt install pipewire-alsa
-```
+Audio playback uses ALSA's `default` output device (`aplay -D default`), which works out of the box on modern Linux desktop environments running PipeWire, PulseAudio, or pure ALSA without requiring extra audio bridge packages.
 
-The Help->Information menu item displays the current project version and if Pipewire is installed. 
-
-![](speakcalendar-info.png)
-
-Speak Calendar has been tested on both the GNOME and KDE Debian Trixie desktops.
-
-## Audio Trouble Shooting
-
-Try playing a test audio wav file through the PipeWire/Pulse virtual device as shown below.
+Ensure the standard ALSA utilities package (`alsa-utils`, which provides `aplay`) is installed on your system:
 
 ```
-aplay -D pipewire test.wav
+sudo apt install alsa-utils
 ```
-If this works then audio is setup correctly on your system.
 
-PipeWire is a modern Linux sound server that sits between applications and the hardware drivers (ALSA). It acts as a smart traffic controller that:
+The Help -> Information menu item displays the current project version and confirms whether audio output is available on your system.
 
-• Mixes audio from multiple apps simultaneously (e.g., a browser video + terminal commands).
+Speak Calendar has been tested on Debian 13 (Trixie) with GNOME and KDE Plasma (x86_64), as well as Raspberry Pi OS on Raspberry Pi 5 (ARM64). With Raspberry Pi 5 you need to compile from source as the x86 binary is not compatible with ARM64 systems.
 
-• Automatically switches outputs when you plug or unplug USB speakers or Bluetooth headphones.
-
-• Lets you control individual app volumes.
 
 ## Desktop File
 
@@ -111,12 +96,13 @@ Preferences can be configured using the preferences dialog. This is called using
 
 You can change the event day colour used to marks days with events from within the  preferences dialog. 
 
-
 ## Speaking
 
-**Speak Events:** Select a day with events and use Event->Speak Events menu button or press the spacebar.
+* **Speak Events:** Select a day with events and use **Event -> Speak Events** or press the **Spacebar**.
 
-**Speak Time:** Use the Calendar->Speak Time or press the T key.
+* **Speak Time:** Use **Calendar -> Speak Time** or press the **T** key.
+
+* **Stop Speaking:** Press the **Escape** key at any time to stop speech playback immediately.
 
 
 ### Build on Debian 13 
@@ -136,6 +122,11 @@ Use the MakeFile to compile the project.
 
 ```
 make
+```
+Speak Calendar compiles on a Raspberry Pi 5 with Raspberry Pi OS but you have to install Pipewire for audio playback.
+
+```
+sudo apt install pipewire-alsa
 ```
 
 ## License

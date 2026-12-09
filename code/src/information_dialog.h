@@ -16,9 +16,7 @@ public:
 private:
     Gtk::Box m_mainBox{Gtk::Orientation::VERTICAL, 12};
     Gtk::Label m_versionLabel;
-    Gtk::Label m_pipewireLabel;
+    Gtk::Label m_shortcutLabel;
     Gtk::Button m_closeButton{"Close"};
-    Gtk::Button m_refreshButton{"Refresh PipeWire Test"};
-    void refreshPipeWireStatus();
 
 };

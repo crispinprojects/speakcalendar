@@ -5,8 +5,8 @@
 
 /**
  * @file calendar_window.cpp
- * @brief Implementation of the main SpeakenCal calendar window.
- * @details This file implements the primary GTK window for SpeakenCal, including
+ * @brief Implementation of the main Speak calendar window.
+ * @details This file implements the primary GTK window for Speak Calendar, including
  *          calendar display, event list management, iCalendar import/export,
  *          preferences handling, keyboard shortcuts, and speech synthesis.
  * @author Alan Crispin
@@ -65,9 +65,9 @@
 CalendarWindow::CalendarWindow(
     std::shared_ptr<IEventRepository> repository,
     std::shared_ptr<ISettingsRepository> settingsRepository)
-: repository_(std::move(repository)),
-settingsRepository_(std::move(settingsRepository)),
-calendar(repository_),
+: theEventRepository(std::move(repository)),
+theSettingsRepository(std::move(settingsRepository)),
+calendar(theEventRepository),
 monthGrid(calendar, [this](const std::string& date) {
     show_events_for_date(date);
 })
@@ -78,7 +78,6 @@ monthGrid(calendar, [this](const std::string& date) {
     // Setup synthesizer
     m_engine = new Synthesizer();
     m_voiceDict = new Dictionary();
-    //speechTempo=1.7f;
     speechTempo=17;
 
     mainBox.set_margin(10);
@@ -87,15 +86,16 @@ monthGrid(calendar, [this](const std::string& date) {
     signal_close_request().connect(
         [this]() -> bool {
             if (auto app = get_application())
+            {
+                m_engine->stopPlayback();
                 app->quit();
-
+            }
             return true; // Stop GTK's default close handling.
         },
         false
     );
 
     setup_menu();
-
     mainBox.append(monthGrid);
 
     auto* eventsHeader = Gtk::make_managed<Gtk::Label>("Events");
@@ -149,6 +149,11 @@ monthGrid(calendar, [this](const std::string& date) {
                 return true;
             }
 
+            if (keyval == GDK_KEY_Escape)
+            {
+                m_engine->stopPlayback();
+                return true;
+            }
             if (keyval == GDK_KEY_t || keyval == GDK_KEY_T)
             {
                 speak_time();
@@ -162,11 +167,8 @@ monthGrid(calendar, [this](const std::string& date) {
 
     add_controller(keyController); // Attach to the CalendarWindow
 
-   //speechTempo =17;
-
-
     if (talkAtStartup){
-        //std::cout<<"talk at startup called"<<std::endl;
+        //std::cout<<"DEBUG: talk at startup called"<<std::endl;
         speak_events();
     }
 
@@ -179,14 +181,15 @@ monthGrid(calendar, [this](const std::string& date) {
  * @note This destructor deletes the speech engine and voice dictionary
  *       allocated in the constructor.
  */
-CalendarWindow::~CalendarWindow()  // = default;
+CalendarWindow::~CalendarWindow()
 {
+    m_engine->stopPlayback();
     delete m_engine;
     delete m_voiceDict;
 }
 
 /**
- * @brief Builds and populates the application menu bar.
+ * @brief Set up menu builds and populates the application menu bar.
  * @details Creates the File, Event, Calendar, and Help menus using GTK4
  *          popover menus.
  *
@@ -343,7 +346,6 @@ void CalendarWindow::setup_menu()
     helpPopover->set_child(*helpBox);
     helpMenu.set_popover(*helpPopover);
 
-
     menuBar.append(fileMenu);
     menuBar.append(eventMenu);
     menuBar.append(calendarMenu);
@@ -440,8 +442,7 @@ void CalendarWindow::show_events_for_date(const std::string& date)
 
     selectedDate = date;
     currentEventsDate = date;
-
-    //std::cout<<"date = "<<date<<std::endl;
+    //std::cout<<"DEBUG: date = "<<date<<std::endl;
 
     std::string displayDate = date;
 
@@ -627,7 +628,7 @@ bool CalendarWindow::delete_selected_event()
  *       for interactive color selection.
  *
  * @see monthGrid.set_event_day_color()
- * @see settingsRepository_
+ * @see theSettingsRepository
  */
 void CalendarWindow::choose_event_day_color()
 {
@@ -644,8 +645,8 @@ void CalendarWindow::choose_event_day_color()
                 monthGrid.set_event_day_color(eventDayColor);
 
                 // Persist the selected colour.
-                if (!settingsRepository_ ||
-                    !settingsRepository_->set_string(
+                if (!theSettingsRepository ||
+                    !theSettingsRepository->set_string(
                         "event_colour",
                         eventDayColor.to_string()))
                 {
@@ -663,8 +664,6 @@ void CalendarWindow::choose_event_day_color()
             }
         });
 }
-
-
 
 /**
  * @brief Entry point for opening the Preferences dialog.
@@ -711,7 +710,7 @@ void CalendarWindow::load_settings()
 
     tooltipsEnabled = true;
 
-    if (!settingsRepository_)
+    if (!theSettingsRepository)
     {
         monthGrid.set_tooltips_enabled(tooltipsEnabled);
         monthGrid.set_event_day_color(eventDayColor);
@@ -720,7 +719,7 @@ void CalendarWindow::load_settings()
 
     std::string storedColor;
 
-    if (settingsRepository_->get_setting("event_colour", storedColor))
+    if (theSettingsRepository->get_setting("event_colour", storedColor))
     {
         Gdk::RGBA savedColor;
 
@@ -736,18 +735,18 @@ void CalendarWindow::load_settings()
     }
 
     use24HourSpeech =
-    settingsRepository_->get_bool("use_24_hour_speech", false);
+    theSettingsRepository->get_bool("use_24_hour_speech", false);
 
-    speechTempo =settingsRepository_->get_int("speech_speed", 17);
+    speechTempo =theSettingsRepository->get_int("speech_speed", 17);
 
-    talkAtStartup = settingsRepository_->get_bool("talk_at_startup", false);
+    talkAtStartup = theSettingsRepository->get_bool("talk_at_startup", false);
 
     displayDescription_ =
-    settingsRepository_->get_bool("display_description", false);
+    theSettingsRepository->get_bool("display_description", false);
 
-    displayEndTime = settingsRepository_->get_bool("display_end_time", false);
+    displayEndTime = theSettingsRepository->get_bool("display_end_time", false);
 
-    tooltipsEnabled = settingsRepository_->get_bool("tooltips_enabled", true);
+    tooltipsEnabled = theSettingsRepository->get_bool("tooltips_enabled", true);
 
     // Apply settings to the UI.
     monthGrid.set_event_day_color(eventDayColor);
@@ -858,54 +857,54 @@ void CalendarWindow::apply_preferences(const AppPreferences& preferences)
     monthGrid.set_event_day_color(eventDayColor);
     monthGrid.set_tooltips_enabled(tooltipsEnabled);
 
-    if (!settingsRepository_)
+    if (!theSettingsRepository)
     {
         std::cerr << "No settings repository available.\n";
         ok = false;
     }
     else
     {
-        if (!settingsRepository_->set_string(
+        if (!theSettingsRepository->set_string(
             "event_colour",
             eventDayColor.to_string()))
         {
             ok = false;
         }
 
-        if (!settingsRepository_->set_bool(
+        if (!theSettingsRepository->set_bool(
             "use_24_hour_speech",
             use24HourSpeech))
         {
             ok = false;
         }
 
-        if (!settingsRepository_->set_int("speech_speed", speechTempo))
+        if (!theSettingsRepository->set_int("speech_speed", speechTempo))
         {
             ok = false;
         }
 
-        if (!settingsRepository_->set_bool(
+        if (!theSettingsRepository->set_bool(
             "talk_at_startup",
             talkAtStartup))
         {
             ok = false;
         }
 
-        if (!settingsRepository_->set_bool(
+        if (!theSettingsRepository->set_bool(
             "display_description",
             displayDescription_))
         {
             ok = false;
         }
 
-        if (!settingsRepository_->set_bool(
+        if (!theSettingsRepository->set_bool(
             "display_end_time",
             displayEndTime))
         {
             ok = false;
         }
 
-        if (!settingsRepository_->set_bool(
+        if (!theSettingsRepository->set_bool(
             "tooltips_enabled",
             tooltipsEnabled))
         {
@@ -971,13 +970,13 @@ void CalendarWindow::show_message(
  * @note This function is asynchronous because it relies on the GTK file
  *       dialog and completion callback.
  *
- * @see repository_
+ * @see theEventRepository
  * @see escape_ical_value()
  * @see fold_ical_line()
  */
 void CalendarWindow::export_ical()
 {
-    if (!repository_)
+    if (!theEventRepository)
     {
         show_message(
             *this,
@@ -1157,8 +1156,8 @@ void CalendarWindow::export_ical()
                 stamp_stream << std::put_time(&utc_tm, "%Y%m%dT%H%M%SZ");
                 const std::string dtstamp = stamp_stream.str();
 
-                repository_->load();
-                const auto events = repository_->all_events();
+                theEventRepository->load();
+                const auto events = theEventRepository->all_events();
 
                 // Add the extension if the chosen filename has neither.
                 std::string output_filename = filename;
@@ -1194,7 +1193,7 @@ void CalendarWindow::export_ical()
 
                 out << "BEGIN:VCALENDAR\r\n"
                 << "VERSION:2.0\r\n"
-                << "PRODID:-//SpeakenCal//gtkmm 4.18//EN\r\n"
+                << "PRODID:-//SpeakCalendar//gtkmm 4.18//EN\r\n"
                 << "CALSCALE:GREGORIAN\r\n";
 
                 for (std::size_t i = 0; i < events.size(); ++i)
@@ -1340,7 +1339,6 @@ void CalendarWindow::export_ical()
         }
     );
 }
-
 
 /**
  * @brief Removes leading and trailing whitespace from a string.
@@ -1930,13 +1928,13 @@ std::string CalendarWindow::fold_ical_line(const std::string& line)
  * @note This function is asynchronous because it relies on the GTK file
  *       dialog and completion callback.
  *
- * @see repository_
+ * @see theEventRepository
  * @see unfold_ical_lines()
  * @see parse_ical_date()
  */
 void CalendarWindow::import_ical()
 {
-    if (!repository_)
+    if (!theEventRepository)
     {
         show_message(
             *this,
@@ -1997,7 +1995,7 @@ void CalendarWindow::import_ical()
 
                 try
                 {
-                    repository_->load();
+                    theEventRepository->load();
                 }
                 catch (const std::exception& error)
                 {
@@ -2071,7 +2069,7 @@ void CalendarWindow::import_ical()
                         ICalDate start;
                         if (!parse_ical_date(dt_start, start))
                         {
-                           std::cerr << "Skipping invalid DTSTART: [" << dt_start << "]\n";
+                            std::cerr << "Skipping invalid DTSTART: [" << dt_start << "]\n";
                             ++skipped_count;
                             continue;
                         }
@@ -2113,7 +2111,7 @@ void CalendarWindow::import_ical()
                         {
                             // std::cerr << "About to add event: date=" << event.date
                             // << ", summary=" << event.summary << '\n';
-                            repository_->add_event(event);
+                            theEventRepository->add_event(event);
                             //std::cerr << "add_event returned\n";
                             ++imported_count;
 
@@ -2123,7 +2121,7 @@ void CalendarWindow::import_ical()
                         {
                             std::cerr << "Could not import event: "
                             << error.what() << '\n';
-                        ++skipped_count;
+    ++skipped_count;
                         }
 
                         continue;
@@ -2484,8 +2482,6 @@ std::string CalendarWindow::get_spoken_date(const std::string& date) const
     }
 }
 
-
-
 /**
  * @brief Preprocesses text for speech synthesis.
  * @details Normalizes the input by:
@@ -2532,7 +2528,6 @@ std::string CalendarWindow::preprocess_text(const std::string& input)
  * @see get_spoken_event_time()
  * @see preprocess_text()
  */
-
 void CalendarWindow::speak_events()
 {
 

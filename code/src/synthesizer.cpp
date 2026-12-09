@@ -10,14 +10,14 @@
 #include <iostream>
 #include <thread>   // For threading
 #include <chrono>   // For sleep
-//testing for pipewire
+//testing for audio
 #include <cstdio>
 #include <cstdint>
 #include <vector>
 #include <sys/wait.h>
+
 //gio subprocess
 #include <giomm.h>
-
 #include <iostream>
 
 /**
@@ -136,13 +136,26 @@ std::vector<int16_t> Synthesizer::vocoder(const std::vector<std::string> &diphon
     return output;
 }
 
+void Synthesizer::stopPlayback()
+{
+    if (activeProcess) {
+        activeProcess->force_exit();
+        activeProcess.reset();
+    }
+}
+
 /**
  * @brief Writes the generated audio buffer to a WAV file and plays it back.
  * @param buffer Vector of signed 16‑bit PCM samples produced by the vocoder.
  */
 void Synthesizer::saveAndPlay(const std::vector<int16_t>& buffer)
 {
-    const std::string wavPath = "/tmp/speakencal_diphone_out.wav";
+    static int playCounter = 0;
+
+    // Stop any speech currently playing before starting the new utterance
+    stopPlayback();
+
+    const std::string wavPath = "/tmp/speakencal_diphone_" + std::to_string(++playCounter) + ".wav";
 
     FILE* file = std::fopen(wavPath.c_str(), "wb");
     if (!file) {
@@ -167,18 +180,26 @@ void Synthesizer::saveAndPlay(const std::vector<int16_t>& buffer)
 
     try {
         auto process = Gio::Subprocess::create(
-            {"aplay", "-q", "-D", "pipewire", wavPath},
+            {"aplay", "-q", "-D", "default", wavPath},
             Gio::Subprocess::Flags::NONE
         );
+        activeProcess = process;
+
         process->wait_check_async(
-            [process, wavPath](const Glib::RefPtr<Gio::AsyncResult>& result) {
+            [this, process, wavPath](const Glib::RefPtr<Gio::AsyncResult>& result) {
                 try {
                     process->wait_check_finish(result);
                 } catch (const Glib::Error& error) {
-                    std::cerr << "PipeWire playback failed: "
-                    << error.what() << '\n';
+                    // Ignore exit errors caused when we intentionally cancel playback
+                    if (activeProcess == process) {
+                        std::cerr << "Audio playback failed: "
+                        << error.what() << '\n';
+                    }
                 }
 
+                if (activeProcess == process) {
+                    activeProcess.reset();
+                }
                 std::remove(wavPath.c_str());
             }
         );
@@ -188,7 +209,6 @@ void Synthesizer::saveAndPlay(const std::vector<int16_t>& buffer)
         std::remove(wavPath.c_str());
     }
 }
-
 
 /**
  * @brief Writes a minimal RIFF/WAV header to the given file.
@@ -231,36 +251,7 @@ void Synthesizer::writeWavHeader(FILE *file, int dataSize) {
 }
 
 
-bool Synthesizer::testPipeWirePlayback()
-{
-    constexpr int sampleRate = 16000; // Matches your writeWavHeader().
-    constexpr int durationMs = 100;
-    constexpr std::size_t sampleCount = sampleRate * durationMs / 1000;
 
-    const char* testFile = "/tmp/speakencal-pipewire-test.wav";
-    const std::vector<int16_t> silence(sampleCount, 0);
 
-    FILE* file = std::fopen(testFile, "wb");
-    if (!file)
-        return false;
 
-    writeWavHeader(file, static_cast<int>(silence.size() * sizeof(int16_t)));
-    const std::size_t written =
-    std::fwrite(silence.data(), sizeof(int16_t), silence.size(), file);
-    std::fclose(file);
 
-    if (written != silence.size()) {
-        std::remove(testFile);
-        return false;
-    }
-
-    const int status = std::system(
-        "aplay -q -D pipewire /tmp/speakencal-pipewire-test.wav"
-    );
-
-    std::remove(testFile);
-
-    return status != -1 &&
-    WIFEXITED(status) &&
-    WEXITSTATUS(status) == 0;
-}

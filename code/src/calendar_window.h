@@ -66,8 +66,8 @@ private:
 
     void load_settings();
 
-    std::shared_ptr<IEventRepository> repository_;
-    std::shared_ptr<ISettingsRepository> settingsRepository_;
+    std::shared_ptr<IEventRepository> theEventRepository;
+    std::shared_ptr<ISettingsRepository> theSettingsRepository;
 
     std::unique_ptr<InformationDialog> informationDialog;
 
@@ -104,19 +104,16 @@ private:
     std::unique_ptr<PreferencesDialog> preferencesDialog;
 
     bool use24HourSpeech = false;
-    int speechTempo = 17;
+    int speechTempo = 17; //default tempo
     bool talkAtStartup = false;
-
 
     bool displayDescription_ = false;
     bool displayEndTime = false;
     bool tooltipsEnabled = true;
 
-
     std::string getOrdinalStr(int day) const;
     std::string getCardinalStr(int number) const;
     std::string preprocess_text(const std::string& input);
-
 
     //std::string get_spoken_date(const std::string& date);
     std::string get_spoken_date(const std::string& date) const;

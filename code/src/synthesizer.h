@@ -9,6 +9,9 @@
 #include <vector>
 #include <cstdint>
 
+//gio subprocess
+#include <giomm.h>
+
 class Dictionary;
 
 class Synthesizer {
@@ -19,13 +22,15 @@ public:
     std::vector<int16_t> vocoder(const std::vector<std::string> &diphones, float tempoFactor);
 
     void speak(const std::string &text, Dictionary *dict, float tempo);
-    static bool testPipeWirePlayback();
+    void stopPlayback();
+
 
 private:
     // Internal helper for WAV files
     //void writeWavHeader(FILE *file, int dataSize);
     static void writeWavHeader(FILE* file, int dataSize);
     void saveAndPlay(const std::vector<int16_t> &buffer);
+    Glib::RefPtr<Gio::Subprocess> activeProcess;
 };
 
 #endif // SYNTHESIZER_H
