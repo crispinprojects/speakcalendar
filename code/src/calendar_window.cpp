@@ -85,6 +85,23 @@ monthGrid(calendar, [this](const std::string& date) {
 
     signal_close_request().connect(
         [this]() -> bool {
+            if (theSettingsRepository)
+            {
+                bool maximized = is_maximized();
+                theSettingsRepository->set_bool("window_maximized", maximized);
+
+                if (!maximized)
+                {
+                    int width = get_width();
+                    int height = get_height();
+                    if (width > 0 && height > 0)
+                    {
+                        theSettingsRepository->set_int("window_width", width);
+                        theSettingsRepository->set_int("window_height", height);
+                    }
+                }
+            }
+
             if (auto app = get_application())
             {
                 m_engine->stopPlayback();
@@ -94,6 +111,7 @@ monthGrid(calendar, [this](const std::string& date) {
         },
         false
     );
+
 
     setup_menu();
     mainBox.append(monthGrid);
@@ -747,6 +765,19 @@ void CalendarWindow::load_settings()
     displayEndTime = theSettingsRepository->get_bool("display_end_time", false);
 
     tooltipsEnabled = theSettingsRepository->get_bool("tooltips_enabled", true);
+
+    // int winWidth = theSettingsRepository->get_int("window_width", 800);
+    // int winHeight = theSettingsRepository->get_int("window_height", 600);
+    // set_default_size(winWidth, winHeight);
+    int winWidth = theSettingsRepository->get_int("window_width", 800);
+    int winHeight = theSettingsRepository->get_int("window_height", 600);
+    set_default_size(winWidth, winHeight);
+
+    if (theSettingsRepository->get_bool("window_maximized", false))
+    {
+        maximize();
+    }
+
 
     // Apply settings to the UI.
     monthGrid.set_event_day_color(eventDayColor);

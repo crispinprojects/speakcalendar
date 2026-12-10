@@ -1,6 +1,6 @@
 # Speak Calendar (Gtk4 Speaking Calendar)
 
-Speak Calendar is a desktop calendar built with C++ and [Gtkmm 4.18](https://www.gtkmm.org/) on Debian 13 Trixie which uses a built-in speech synthesizer to read out event titles and times. This is the Gtk version of my Qt [Talk Calendar](https://github.com/crispinprojects/talkcalendar) project for anyone using a Gtk desktop supporting Gtk4. It does not have as many features as the Talk Calendar project but is fully functional as a speaking calendar. I am not expecting this Gtk Calendar to be popular and it is a backup project should the Qt Group discontinue the development of the [Qt Free Edition](https://kde.org/community/whatiskde/kdefreeqtfoundation/).
+Speak Calendar is a desktop calendar built with C++ and [Gtkmm 4.18](https://www.gtkmm.org/) on Debian 13 Trixie which uses a built-in speech synthesizer to read out event titles and times. This is the Gtk version of my Qt [Talk Calendar](https://github.com/crispinprojects/talkcalendar) project for anyone using a Gtk desktop supporting Gtk4. It does not have as many features as the Talk Calendar project but is fully functional as a speaking calendar. I am not expecting this Gtk Calendar to be popular and it is a backup project should the Qt Group discontinue the development of the [Qt Free Edition](https://kde.org/community/whatiskde/kdefreeqtfoundation/) or put it behind an account login wall.
 
 A screenshot of Speak Calendar is shown below. 
 
@@ -47,7 +47,7 @@ A desktop file has a .desktop extension and provides metadata about an applicati
 
 ```
 [Desktop Entry]
-Version=0.1.2
+Version=0.1.4
 Categories=Office;
 Comment[en_GB]=Gtk4 Speaking Calendar
 Comment=Gtk4 Speaking Calendar

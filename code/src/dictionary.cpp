@@ -219,7 +219,6 @@ void Dictionary::initializeLexicon() {
     m_data["choir"] = {"pau_k", "k_w", "w_aa", "aa_iy", "iy_uh", "uh_r", "r_pau"};
     m_data["chore"] = {"pau_ch", "ch_ao", "ao_ao", "ao_r", "r_pau"};
     m_data["christmas"] = {"pau_k", "k_r", "r_ih", "ih_s","s_m", "m_ah", "ah_s", "s_pau"};
-
     m_data["church"] = {"pau_ch", "ch_er", "er_er", "er_ch", "ch_pau"};
     m_data["cinema"] = {"s_ih", "ih_ih", "ih_n", "n_ah", "ah_m", "m_ah", "ah_pau"};
     m_data["circle"] = {"pau_s", "s_uh", "uh_r", "r_k", "k_ah", "ah_l", "l_pau"};
@@ -1030,8 +1029,14 @@ std::vector<std::string> Dictionary::transcribeWordDecisionTree(
             }
 
             if (lettersConsumed == 1) {
-                // Use the padded-string index corresponding to this letter.
-                output = predictLetter(i + 1);
+                // Final -y in a word with no other vowel (fly, cry, try, sky, shy) -> "ay"
+                if (cleaned[i] == 'y' && i == cleaned.size() - 1 &&
+                    cleaned.substr(0, i).find_first_of("aeiou") == std::string::npos) {
+                    output = "ay";
+                    } else {
+                        // Use the padded-string index corresponding to this letter.
+                        output = predictLetter(i + 1);
+                    }
             }
 
             if (!output.empty() && output != "silent") {
@@ -1040,8 +1045,6 @@ std::vector<std::string> Dictionary::transcribeWordDecisionTree(
 
             i += lettersConsumed;
     }
-
-    // Do not deduplicate adjacent outputs here: repeated phonemes can be real.
     return buildDiphoneList(phonemes);
 }
 

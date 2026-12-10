@@ -32,10 +32,6 @@ public:
     std::vector<std::string> transcribeWordDecisionTree(const std::string& word);
 
 private:
-    // std::map<std::string, std::vector<std::string>> m_data;
-    // std::map<char, std::string> m_consonantMap;
-    // std::map<std::string, std::string> m_vowelClusterMap;
-    // std::map<char, std::string> m_vowelMap;
 
     std::map<std::string, std::vector<std::string>> m_data; /**< Map containing phoneme data for words. */
 

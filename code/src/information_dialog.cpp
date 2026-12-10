@@ -8,7 +8,7 @@
 #include <sys/wait.h>
 #include <iostream>
 #ifndef PROJECT_VERSION
-#define PROJECT_VERSION "0.1.3"
+#define PROJECT_VERSION "0.1.4"
 #endif
 InformationDialog::InformationDialog(Gtk::Window& parent)
 {
